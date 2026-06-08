@@ -1,27 +1,28 @@
+###
+GET http://localhost:3000/notifications
 
 ###
-GET http://localhost:3000/books
+GET http://localhost:3000/notifications/1
 
 ###
-GET http://localhost:3000/books/3
-
-###
-POST http://localhost:3000/books/
+POST http://localhost:3000/notifications
 Content-Type: application/json
 
 {
-    "title":"Breve historia del tiempo",
-    "author": "Stephen Hawking",
-    "year": 1988
+    "id_usuario": 45,
+    "tipo": "cita",
+    "titulo": "Nueva Cita Médica",
+    "mensaje": "Tienes una cita programada para el lunes a las 10:00 AM"
 }
 
 ###
-PUT http://localhost:3000/books/3
+PUT http://localhost:3000/notifications/1
 Content-Type: application/json
 
 {
-    "year": 2001
+    "leida": 1,
+    "fecha_lectura": "2023-10-27T10:30:00Z"
 }
 
 ###
-DELETE http://localhost:3000/books/3
+DELETE http://localhost:3000/notifications/1

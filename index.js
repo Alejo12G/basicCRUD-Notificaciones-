@@ -10,7 +10,7 @@ app.use(bodyParser.json()); // Permite que Express interprete JSON en las solici
 // Función para leer datos desde un archivo JSON
 const readData = () => {
     try {
-        const data = fs.readFileSync("./db.json"); // Lee el archivo db.json de forma síncrona
+        const data = fs.readFileSync("./db.json", "utf-8"); // Lee el archivo db.json
         return JSON.parse(data); // Convierte el contenido JSON en un objeto JavaScript
     } catch (error) {
         console.log(error); // Si hay un error, se muestra en la consola
@@ -31,70 +31,69 @@ app.get("/", (req, res) => {
     res.send("Welcome to my first API with Node js!"); // Mensaje de bienvenida en el navegador
 });
 
-// Ruta para obtener todos los libros almacenados
-app.get("/books", (req, res) => {
+// Ruta para obtener todas las notificaciones
+app.get("/notifications", (req, res) => {
     const data = readData(); // Lee los datos actuales de la base de datos
-    res.json(data.books); // Envía la lista de libros en formato JSON
+    res.json(data.notifications || []); // Envía la lista de notificaciones
 });
 
-// Ruta para obtener un libro específico por su ID
-app.get("/books/:id", (req, res) => {
+// Ruta para obtener una notificación específica por su ID
+app.get("/notifications/:id", (req, res) => {
     const data = readData(); // Lee los datos actuales
     const id = parseInt(req.params.id); // Convierte el parámetro ID de string a número
-    const book = data.books.find((book) => book.id === id); // Busca el libro con el ID proporcionado
-    res.json(book); // Devuelve el libro encontrado en formato JSON
+    const notification = data.notifications.find((n) => n.id === id);
+    notification ? res.json(notification) : res.status(404).send("Notification not found");
 });
 
-// Ruta para agregar un nuevo libro
-app.post("/books", (req, res) => {
+// Ruta para agregar una nueva notificación
+app.post("/notifications", (req, res) => {
     const data = readData(); // Lee los datos actuales
     const body = req.body; // Extrae la información enviada en la solicitud
 
-    // Crea un nuevo objeto libro con un ID autoincremental
-    const newBook = {
-        id: data.books.length + 1, // El nuevo ID es el tamaño del array + 1
-        ...body, // Usa el operador spread para incluir el contenido del cuerpo de la solicitud
+    const newNotification = {
+        id: data.notifications.length > 0 ? Math.max(...data.notifications.map(n => n.id)) + 1 : 1,
+        id_usuario: body.id_usuario,
+        tipo: body.tipo, // enum('cita','vacuna','stock','general')
+        titulo: body.titulo,
+        mensaje: body.mensaje,
+        leida: 0, // 0 para no leída
+        fecha_envio: new Date().toISOString(),
+        fecha_lectura: null
     };
 
-    data.books.push(newBook); // Agrega el nuevo libro al array de libros
+    data.notifications.push(newNotification);
     writeData(data); // Guarda los cambios en la base de datos
-    res.json(newBook); // Devuelve el nuevo libro en formato JSON
+    res.status(201).json(newNotification);
 });
 
-// Ruta para actualizar un libro por su ID
-app.put("/books/:id", (req, res) => {
+// Ruta para actualizar una notificación (ej. marcar como leída)
+app.put("/notifications/:id", (req, res) => {
     const data = readData(); // Lee los datos actuales
     const body = req.body; // Extrae el contenido del cuerpo de la solicitud
     const id = parseInt(req.params.id); // Convierte el ID a número
-    const bookIndex = data.books.findIndex((book) => book.id === id); // Encuentra el índice del libro
+    const index = data.notifications.findIndex((n) => n.id === id);
 
-    // Si el índice es válido, actualiza el libro
-    if (bookIndex !== -1) {
-        data.books[bookIndex] = {
-            ...data.books[bookIndex], // Mantiene los datos originales
-            ...body, // Sobrescribe los datos con la nueva información
-        };
-
-        writeData(data); // Guarda los cambios en la base de datos
-        res.json({ message: "Book updated successfully" }); // Mensaje de confirmación
+    if (index !== -1) {
+        data.notifications[index] = { ...data.notifications[index], ...body };
+        writeData(data);
+        res.json({ message: "Notification updated successfully" });
     } else {
-        res.status(404).json({ message: "Book not found" }); // Retorna un error si el libro no existe
+        res.status(404).json({ message: "Notification not found" });
     }
 });
 
-// Ruta para eliminar un libro por su ID
-app.delete("/books/:id", (req, res) => {
-    const data = readData(); // Lee los datos actuales
-    const id = parseInt(req.params.id); // Convierte el ID a número
-    const bookIndex = data.books.findIndex((book) => book.id === id); // Encuentra el índice del libro
+// Ruta para eliminar una notificación por su ID
+app.delete("/notifications/:id", (req, res) => {
+    const data = readData();
+    const id = parseInt(req.params.id);
+    const index = data.notifications.findIndex((n) => n.id === id);
 
-    // Si el índice es válido, elimina el libro
-    if (bookIndex !== -1) {
-        data.books.splice(bookIndex, 1); // Elimina un elemento del array en la posición encontrada
-        writeData(data); // Guarda los cambios en la base de datos
-        res.json({ message: "Book deleted successfully" }); // Mensaje de confirmación
+    if (index !== -1) {
+        data.notifications.splice(index, 1);
+        writeData(data);
+        res.json({ message: "Notification deleted successfully" });
     } else {
-        res.status(404).json({ message: "Book not found" }); // Retorna un error si el libro no existe
+        res.status(404).json({ message: "Notification not found" });
     }
 });
 
